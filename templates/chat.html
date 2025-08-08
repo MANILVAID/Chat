@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Chat</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        #chat { border: 1px solid #ccc; padding: 10px; height: 400px; overflow-y: scroll; }
+        #message { width: 70%; padding: 5px; }
+        #room { width: 20%; padding: 5px; }
+        #send, #join, #leave { padding: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Welcome, {{ user.username }}!</h1>
+    <p><a href="{{ url_for('logout') }}">Logout</a></p>
+    <h2>Real-Time Chat</h2>
+    <p>Connected Users: <span id="user-list"></span></p>
+    <div id="chat"></div>
+    <input id="room" placeholder="Room name" value="general">
+    <input id="message" placeholder="Type a message...">
+    <button id="send">Send</button>
+    <button id="join">Join Room</button>
+    <button id="leave">Leave Room</button>
+
+    <script>
+        const socket = io();
+        const chat = document.getElementById('chat');
+        const messageInput = document.getElementById('message');
+        const roomInput = document.getElementById('room');
+        const sendButton = document.getElementById('send');
+        const joinButton = document.getElementById('join');
+        const leaveButton = document.getElementById('leave');
+        const userList = document.getElementById('user-list');
+
+        socket.on('user_list', (users) => {
+            userList.textContent = users.join(', ');
+        });
+
+        socket.on('message', (data) => {
+            const p = document.createElement('p');
+            p.textContent = `${data.user} (${data.room}): ${data.text}`;
+            chat.appendChild(p);
+            chat.scrollTop = chat.scrollHeight;
+        });
+
+        sendButton.addEventListener('click', () => {
+            const text = messageInput.value;
+            const room = roomInput.value;
+            if (text && room) {
+                socket.emit('message', { text, room });
+                messageInput.value = '';
+            }
+        });
+
+        joinButton.addEventListener('click', () => {
+            const room = roomInput.value;
+            if (room) {
+                socket.emit('join', { room });
+            }
+        });
+
+        leaveButton.addEventListener('click', () => {
+            const room = roomInput.value;
+            if (room) {
+                socket.emit('leave', { room });
+            }
+        });
+    </script>
+</body>
+</html>
